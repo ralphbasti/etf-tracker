@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mijn ETF's</title>
+<meta name="claude:search" content="Een ETF-portefeuilletracker voor de iPhone, in de stijl van Robinhood. Je voert je aankopen en verkopen in en ziet grafieken van de waarde van je portefeuille en van je winst, met intervallen van één dag tot alles. Witte achtergrond, smaragdgroene lijnen en tikken-en-slepen om koersen op een moment te zien.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ETF's">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;800&display=swap">
+<style>
+:root{color-scheme:light;--bg:#ffffff;--ink:#0b0f0d;--mute:#5d6762;--line:#e7ece9;--up:#00a86b;--down:#e8384f;--pink:#f4f7f5;--card:#f4f7f5;--c:var(--up)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--up);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:0 max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left))}
+header{padding-top:calc(env(safe-area-inset-top) + 14px);display:flex;align-items:center;justify-content:space-between;gap:12px}
+header h1{font-size:17px;font-weight:600;margin:0;color:var(--mute)}
+.icon{width:44px;height:44px;border-radius:22px;border:0;background:transparent;display:grid;place-items:center}
+.icon svg{width:24px;height:24px}
+.big{font-size:clamp(38px,11vw,52px);font-weight:800;line-height:1.05;letter-spacing:-.02em;margin:6px 0 2px}
+.chg{font-weight:600;color:var(--c);margin:0}
+.chg span{color:var(--mute);font-weight:400}
+.sub{color:var(--mute);font-size:14px;margin:0;min-height:21px}
+.chart{position:relative;margin:14px -18px 0;height:clamp(200px,34vh,300px);touch-action:none;user-select:none;-webkit-user-select:none}
+.chart svg{display:block;width:100%;height:100%;overflow:visible}
+.ranges{display:flex;gap:4px;margin:10px 0 4px;justify-content:space-between}
+.ranges button{flex:1;min-height:44px;border:0;background:transparent;border-radius:10px;font-weight:600;color:var(--mute)}
+.ranges button[aria-pressed=true]{background:var(--c);color:#fff}
+section{padding:22px 0 10px}
+.band{border-top:1px solid var(--line)}
+.band .ranges button[aria-pressed=true]{background:var(--c)}
+h2{font-size:22px;font-weight:800;margin:0 0 4px;letter-spacing:-.01em}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.banner{background:var(--pink);border-radius:12px;padding:10px 14px;font-size:14px;margin-top:10px}
+.list{list-style:none;margin:8px 0 0;padding:0}
+.list li{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.list li:last-child{border-bottom:0}
+.hold{width:100%;display:flex;align-items:center;gap:12px;border:0;background:transparent;text-align:start;padding:0;min-height:44px}
+.hold[aria-pressed=true] .tk{background:var(--ink);color:var(--bg)}
+.tk{font-weight:800;font-size:13px;background:var(--card);border-radius:10px;padding:8px 6px;width:64px;text-align:center;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grow{flex:1}
+.nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mt{font-size:13px;color:var(--mute)}
+.r{text-align:end;flex:none}
+.pill{display:inline-block;border-radius:6px;padding:1px 7px;font-size:13px;font-weight:600;color:#fff;background:var(--up)}
+.pill.neg{background:var(--down)}
+.pos{color:var(--up)}.neg-t{color:var(--down)}
+.txb{width:100%;display:flex;align-items:center;gap:12px;border:0;background:transparent;text-align:start;padding:0;min-height:44px}
+.empty{padding:28px 0;text-align:center;color:var(--mute)}
+.btn{min-height:48px;border:0;border-radius:24px;padding:0 22px;font-weight:600;background:var(--up);color:#fff}
+.btn.ghost{background:var(--card);color:var(--ink)}
+.btn.danger{background:var(--down)}
+.fab{width:58px;height:58px;padding:0;border-radius:29px;justify-content:center;position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom) + 18px);box-shadow:0 6px 20px rgba(0,0,0,.18);z-index:5;display:flex;align-items:center;gap:6px}
+footer{padding:20px 0 calc(env(safe-area-inset-bottom) + 96px);color:var(--mute);font-size:13px}
+dialog{border:0;padding:0;width:100%;max-width:640px;margin:auto auto 0;border-radius:22px 22px 0 0;background:var(--bg);color:var(--ink);max-height:92vh}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.sheet{padding:20px 20px calc(env(safe-area-inset-bottom) + 20px)}
+.sheet h3{font-size:22px;margin:0 0 12px;font-weight:800}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+input,select,textarea{width:100%;font-size:16px;min-height:48px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px}
+textarea{min-height:110px;font-size:13px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:42px;border:0;border-radius:9px;background:transparent;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--bg);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.sugg{list-style:none;padding:0;margin:4px 0 0;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.sugg:empty{display:none}
+.sugg button{width:100%;text-align:start;border:0;background:var(--card);padding:10px 12px;min-height:44px;border-bottom:1px solid var(--line)}
+.acts{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+.acts .btn{flex:1}
+.err{color:var(--down);font-size:14px;margin:8px 0 0;min-height:1px}
+@media(prefers-reduced-motion:no-preference){.ranges button,.pill{transition:background .2s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="title">Mijn ETF's</h1>
+    <button class="icon" id="setBtn" aria-label="Instellingen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </header>
+  <div id="banner"></div>
+  <section id="valSec" style="padding-top:6px">
+    <div class="big" id="vBig">—</div>
+    <p class="chg" id="vChg">&nbsp;</p>
+    <p class="sub" id="vSub">&nbsp;</p>
+    <div class="chart" id="vChart"></div>
+    <div class="ranges" id="vRanges"></div>
+  </section>
+</div>
+<div class="band" id="profBand">
+  <div class="wrap">
+    <section id="profSec">
+      <h2>Winst</h2>
+      <div class="big" id="pBig">—</div>
+      <p class="chg" id="pChg">&nbsp;</p>
+      <p class="sub" id="pSub">&nbsp;</p>
+      <div class="chart" id="pChart"></div>
+      <div class="ranges" id="pRanges"></div>
+      <p class="note">Winst = huidige waarde − wat je netto hebt ingelegd (aankopen + kosten − verkopen).</p>
+    </section>
+  </div>
+</div>
+<div class="wrap">
+  <section>
+    <h2>Posities</h2>
+    <p class="note" id="holdNote">Tik op een ETF om alleen die in de grafieken te zien.</p>
+    <ul class="list" id="holds"></ul>
+  </section>
+  <section>
+    <h2>Transacties</h2>
+    <ul class="list" id="txs"></ul>
+  </section>
+  <footer id="foot">Koersen: Yahoo Finance, met vertraging. Geen beleggingsadvies.</footer>
+</div>
+<button class="btn fab" id="addBtn" aria-label="Transactie toevoegen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+
+<dialog id="txDlg">
+  <form class="sheet" id="txForm" method="dialog">
+    <h3 id="txHead">Nieuwe transactie</h3>
+    <div class="seg" role="group" aria-label="Soort">
+      <button type="button" id="tBuy" aria-pressed="true">Koop</button>
+      <button type="button" id="tSell" aria-pressed="false">Verkoop</button>
+    </div>
+    <label for="fSym">ETF (ticker of naam)</label>
+    <input id="fSym" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="bv. VWCE.DE of IWDA.AS" required>
+    <ul class="sugg" id="sugg"></ul>
+    <div class="row">
+      <div><label for="fDate">Datum</label><input id="fDate" type="date" required></div>
+      <div><label for="fQty">Aantal</label><input id="fQty" type="number" inputmode="decimal" step="any" min="0" required></div>
+    </div>
+    <div class="row">
+      <div><label for="fPrice">Prijs per stuk (€)</label><input id="fPrice" type="number" inputmode="decimal" step="any" min="0" required></div>
+      <div><label for="fFee">Kosten (€)</label><input id="fFee" type="number" inputmode="decimal" step="any" min="0" value="0"></div>
+    </div>
+    <p class="err" id="txErr"></p>
+    <div class="acts">
+      <button type="button" class="btn danger" id="txDel" hidden>Verwijder</button>
+      <button type="button" class="btn ghost" id="txCancel">Annuleer</button>
+      <button type="submit" class="btn" id="txSave">Bewaar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="setDlg">
+  <div class="sheet">
+    <h3>Instellingen</h3>
+    <label for="sProxy">Koersbron (proxy-adres, {url} wordt vervangen)</label>
+    <input id="sProxy" spellcheck="false" autocapitalize="off" placeholder="leeg = standaard">
+    <p class="note">De app haalt koersen bij Yahoo Finance. Omdat Yahoo dat niet rechtstreeks vanuit een browser toelaat, loopt het via een publieke proxy. Werkt dat niet meer, vul dan een eigen proxy in, bv. <code>https://jouw-worker.workers.dev/?url={url}</code>.</p>
+    <label for="sData">Back-up (kopieer om te bewaren, plak om terug te zetten)</label>
+    <textarea id="sData" spellcheck="false"></textarea>
+    <p class="err" id="setErr"></p>
+    <div class="acts">
+      <button type="button" class="btn ghost" id="sCopy">Kopieer</button>
+      <button type="button" class="btn ghost" id="sImport">Zet terug</button>
+    </div>
+    <div class="acts">
+      <button type="button" class="btn danger" id="sWipe">Wis alles</button>
+      <button type="button" class="btn" id="sClose">Klaar</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+{
+/* ---------- opslag ---------- */
+const KEY = 'etf.v1';
+let S = { tx: [], names: {}, proxy: '' };
+let fresh = true;
+try { const raw = localStorage.getItem(KEY); if (raw) { S = Object.assign(S, JSON.parse(raw)); fresh = false; } } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const eur = new Intl.NumberFormat('nl-BE', { style: 'currency', currency: 'EUR' });
+const fmt = v => eur.format(v);
+const sgn = v => (v >= 0 ? '+' : '−') + eur.format(Math.abs(v));
+const pct = v => (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(2).replace('.', ',') + '%';
+const num = v => new Intl.NumberFormat('nl-BE', { maximumFractionDigits: 4 }).format(v);
+const pad = n => String(n).padStart(2, '0');
+const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const dayStart = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).getTime() / 1000; };
+const floorDay = t => { const d = new Date(t * 1000); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 1000; };
+
+/* ---------- voorbeeldkoersen (als live niet bereikbaar is) ---------- */
+let DEMO = false;
+const DEMO_ETF = {
+  'VWCE.DE': [141.2, 'Vanguard FTSE All-World UCITS ETF (Acc)', 0.00032, 0.0095],
+  'IWDA.AS': [106.8, 'iShares Core MSCI World UCITS ETF (Acc)', 0.00034, 0.0098],
+  'EMIM.AS': [34.6, 'iShares Core MSCI EM IMI UCITS ETF (Acc)', 0.00018, 0.0110],
+  'CSPX.AS': [642.5, 'iShares Core S&P 500 UCITS ETF (Acc)', 0.0004, 0.0105],
+  'SXR8.DE': [598.3, 'iShares Core S&P 500 UCITS ETF (Acc) – Xetra', 0.0004, 0.0105],
+  'VUSA.AS': [112.4, 'Vanguard S&P 500 UCITS ETF (Dist)', 0.00038, 0.0105],
+  'EQQQ.DE': [528.9, 'Invesco EQQQ Nasdaq-100 UCITS ETF', 0.00052, 0.0135],
+  'IEMA.AS': [44.1, 'iShares MSCI EM UCITS ETF (Acc)', 0.00018, 0.011]
+};
+const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+const rng = seed => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const gauss = r => Math.sqrt(-2 * Math.log(r() || 1e-9)) * Math.cos(2 * Math.PI * r());
+const lastTradeDay = () => { const d = new Date(); d.setHours(0, 0, 0, 0); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() - 1); return d; };
+const demoInfo = sym => DEMO_ETF[sym] || [20 + hash(sym) % 180, sym, 0.0003, 0.01];
+const dailyCache = {};
+function demoDaily(sym) {
+  if (dailyCache[sym]) return dailyCache[sym];
+  const [base, , mu, sig] = demoInfo(sym), r = rng(hash(sym));
+  const days = []; const d = lastTradeDay(); const stop = new Date(2014, 0, 1);
+  while (d >= stop) { if (d.getDay() % 6) days.push(d.getTime() / 1000); d.setDate(d.getDate() - 1); }
+  days.reverse();
+  const c = new Array(days.length); c[days.length - 1] = base;
+  for (let i = days.length - 1; i > 0; i--) c[i - 1] = c[i] / Math.exp(mu + sig * gauss(r));
+  return dailyCache[sym] = { t: days, c };
+}
+function demoIntra(sym, nDays, step) {
+  const D = demoDaily(sym), [, , , sig] = demoInfo(sym), t = [], c = [];
+  const now = Date.now() / 1000;
+  for (let k = D.t.length - nDays; k < D.t.length; k++) {
+    const r = rng(hash(sym) + k * 7 + step), open = D.c[k - 1], close = D.c[k];
+    const n = Math.round(510 / step), w = [0];
+    for (let i = 1; i <= n; i++) w.push(w[i - 1] + gauss(r) * sig / Math.sqrt(n) * 0.9);
+    for (let i = 0; i <= n; i++) {
+      const ts = D.t[k] + 9 * 3600 + i * step * 60;
+      if (ts > now) break;
+      const f = i / n, lp = Math.log(open) + f * (Math.log(close) - Math.log(open)) + (w[i] - f * w[n]);
+      t.push(ts); c.push(Math.exp(lp));
+    }
+  }
+  return { t, c, prev: D.c[D.t.length - nDays - 1] };
+}
+function demoChart(sym, range, p1) {
+  const D = demoDaily(sym); let o;
+  if (range === '1D') o = demoIntra(sym, 1, 5);
+  else if (range === '1W') o = demoIntra(sym, 5, 15);
+  else if (range === '1M') o = demoIntra(sym, 21, 60);
+  else {
+    const n = range === '3M' ? 63 : range === '1J' ? 252 : 0;
+    let i = n ? D.t.length - n : D.t.findIndex(x => x >= p1);
+    if (i < 0) i = 0;
+    o = { t: D.t.slice(i), c: D.c.slice(i), prev: D.c[Math.max(0, i - 1)] };
+  }
+  return { ...o, cur: 'EUR', name: demoInfo(sym)[1] };
+}
+
+/* ---------- live koersen (Yahoo Finance via proxy) ---------- */
+const PROXIES = ['https://corsproxy.io/?url={url}', 'https://api.allorigins.win/raw?url={url}', 'https://api.codetabs.com/v1/proxy/?quest={url}'];
+let goodProxy = null;
+async function yget(url) {
+  const list = S.proxy ? [S.proxy] : (goodProxy ? [goodProxy, ...PROXIES.filter(p => p !== goodProxy)] : PROXIES);
+  let last;
+  for (const p of list) {
+    try {
+      const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 9000);
+      const r = await fetch(p.replace('{url}', encodeURIComponent(url)), { signal: ctl.signal });
+      clearTimeout(to);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json(); goodProxy = p; return j;
+    } catch (e) { last = e; }
+  }
+  throw last || new Error('geen bron');
+}
+const RP = {
+  '1D': 'range=1d&interval=5m', '1W': 'range=5d&interval=15m', '1M': 'range=1mo&interval=60m',
+  '3M': 'range=3mo&interval=1d', '1J': 'range=1y&interval=1d'
+};
+const cache = {};
+async function chart(sym, range, p1) {
+  if (DEMO) return demoChart(sym, range, p1);
+  const k = sym + '|' + range + '|' + (range === 'ALL' ? p1 : '');
+  const c = cache[k], ttl = /1D|1W/.test(range) ? 60e3 : 600e3;
+  if (c && Date.now() - c.at < ttl) return c.v;
+  let q = RP[range];
+  if (range === 'ALL') { const now = Math.floor(Date.now() / 1000); q = `period1=${p1}&period2=${now}&interval=${now - p1 > 3 * 365 * 86400 ? '1wk' : '1d'}`; }
+  const j = await yget(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?${q}&includePrePost=false`);
+  const res = j?.chart?.result?.[0];
+  if (!res) throw new Error(j?.chart?.error?.description || 'Onbekende ticker ' + sym);
+  const m = res.meta || {}, cl = res.indicators?.quote?.[0]?.close || [], ts = res.timestamp || [];
+  const t = [], cc = [];
+  let div = 1, cur = m.currency || 'EUR';
+  if (cur === 'GBp' || cur === 'GBX') { div = 100; cur = 'GBP'; }
+  ts.forEach((x, i) => { if (cl[i] != null) { t.push(x); cc.push(cl[i] / div); } });
+  if (range === '1D' && m.regularMarketPrice && m.regularMarketTime > (t[t.length - 1] || 0)) { t.push(m.regularMarketTime); cc.push(m.regularMarketPrice / div); }
+  const v = { t, c: cc, prev: (range === '1D' ? (m.chartPreviousClose ?? m.previousClose) : m.chartPreviousClose) / div || cc[0], cur, name: m.longName || m.shortName || sym };
+  cache[k] = { at: Date.now(), v };
+  return v;
+}
+async function fxChart(cur, range, p1) {
+  if (cur === 'EUR') return null;
+  return chart(cur + 'EUR=X', range, p1);
+}
+async function search(q) {
+  if (DEMO) return Object.entries(DEMO_ETF).filter(([s, v]) => (s + v[1]).toLowerCase().includes(q.toLowerCase())).slice(0, 6).map(([s, v]) => ({ s, n: v[1], x: s.split('.')[1] }));
+  const j = await yget(`https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=8&newsCount=0`);
+  return (j.quotes || []).filter(x => x.symbol && /ETF|EQUITY|MUTUALFUND/.test(x.quoteType)).slice(0, 6).map(x => ({ s: x.symbol, n: x.longname || x.shortname || x.symbol, x: x.exchDisp || '' }));
+}
+
+/* ---------- portefeuille-berekening ---------- */
+const txs = () => S.tx.slice().sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+const syms = () => [...new Set(txs().map(t => t.sym))];
+const qtyAt = (sym, ts) => S.tx.reduce((q, t) => t.sym === sym && dayStart(t.date) <= ts ? q + (t.type === 'sell' ? -t.qty : t.qty) : q, 0);
+const investedAt = (list, ts) => S.tx.reduce((v, t) => list.includes(t.sym) && dayStart(t.date) <= ts ? v + (t.type === 'sell' ? -(t.qty * t.price - (t.fee || 0)) : t.qty * t.price + (t.fee || 0)) : v, 0);
+function ffill(T, s) {
+  const out = new Array(T.length); let j = 0, v = s.c[0];
+  for (let i = 0; i < T.length; i++) { while (j < s.t.length && s.t[j] <= T[i]) v = s.c[j++]; out[i] = v; }
+  return out;
+}
+async function series(range, list) {
+  const p1 = Math.min(...S.tx.filter(t => list.includes(t.sym)).map(t => dayStart(t.date))) - 5 * 86400;
+  const daily = !/1D|1W|1M/.test(range);
+  const cs = await Promise.all(list.map(s => chart(s, range, p1)));
+  cs.forEach((c, i) => { if (c.name && !S.names[list[i]]) S.names[list[i]] = c.name; });
+  const fxs = await Promise.all(cs.map(c => fxChart(c.cur, range, p1).catch(() => null)));
+  const norm = c => daily ? { ...c, t: c.t.map(floorDay) } : c;
+  const N = cs.map(norm), F = fxs.map(f => f && norm(f));
+  let T = [...new Set(N.flatMap(c => c.t))].sort((a, b) => a - b);
+  if (range === '1D' && T.length) { const d0 = floorDay(T[T.length - 1]); T = T.filter(t => t >= d0); }
+  const P = N.map(c => ffill(T, c)), X = F.map(f => f ? ffill(T, f) : null);
+  const qcache = list.map(s => T.map(t => qtyAt(s, t)));
+  const val = T.map((t, i) => list.reduce((v, s, k) => v + qcache[k][i] * P[k][i] * (X[k] ? X[k][i] : 1), 0));
+  const inv = T.map(t => investedAt(list, t));
+  let a = val.findIndex((v, i) => v > 0 || inv[i] !== 0); if (a < 0) a = T.length;
+  const out = { t: T.slice(a), v: val.slice(a), p: val.slice(a).map((v, i) => v - inv[a + i]) };
+  // startpunt voor de verandering: vorige slotkoers bij 1D, anders het eerste punt
+  if (range === '1D' && out.t.length) {
+    const t0 = out.t[0] - 1;
+    const v0 = list.reduce((v, s, k) => v + qtyAt(s, t0 + 1) * cs[k].prev * (X[k] ? X[k][0] : 1), 0);
+    out.base = { v: v0, p: v0 - investedAt(list, t0 + 1) };
+  } else if (a > 0 || range === 'ALL') out.base = { v: inv[inv.length - 1] || out.v[0], p: 0 }; // gestart binnen deze periode
+  else out.base = { v: out.v[0], p: out.p[0] };
+  return out;
+}
+function positions() {
+  const m = {};
+  for (const t of txs()) {
+    const h = m[t.sym] || (m[t.sym] = { q: 0, cost: 0 });
+    if (t.type === 'sell') { if (h.q > 0) h.cost -= h.cost * Math.min(1, t.qty / h.q); h.q -= t.qty; }
+    else { h.q += t.qty; h.cost += t.qty * t.price + (t.fee || 0); }
+  }
+  return m;
+}
+
+/* ---------- grafiek (Robinhood-stijl, met vinger scrubben) ---------- */
+const NS = 'http://www.w3.org/2000/svg';
+function lineChart(el, data, key, onScrub, zeroLine) {
+  el.innerHTML = '';
+  const svg = document.createElementNS(NS, 'svg'); el.append(svg);
+  const draw = () => {
+    const W = el.clientWidth, H = el.clientHeight, ys = data[key];
+    if (!W || !H) return;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    if (!ys || ys.length < 2) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="currentColor" opacity=".5" font-size="14">Nog geen gegevens voor deze periode</text>`; return; }
+    const base = data.base[key];
+    let lo = Math.min(...ys, base), hi = Math.max(...ys, base);
+    if (hi - lo < 1e-9) { hi += 1; lo -= 1; }
+    const padY = 16, x = i => 18 + i * (W - 36) / (ys.length - 1), y = v => padY + (hi - v) / (hi - lo) * (H - 2 * padY);
+    const d = ys.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join('');
+    const ref = zeroLine && lo <= 0 && hi >= 0 ? 0 : base;
+    svg.innerHTML = `<line x1="0" x2="${W}" y1="${y(ref)}" y2="${y(ref)}" stroke="currentColor" opacity=".28" stroke-dasharray="2 5" stroke-width="1.5"/>`
+      + `<path d="${d}" fill="none" stroke="var(--c)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`
+      + `<g id="cur" style="display:none"><line y1="0" y2="${H}" stroke="currentColor" opacity=".35" stroke-width="1"/><circle r="5.5" fill="var(--c)" stroke="var(--bg)" stroke-width="2.5"/></g>`;
+    svg._map = { x, y, n: ys.length, W };
+  };
+  const ro = new ResizeObserver(draw); ro.observe(el);
+  const at = e => {
+    const m = svg._map; if (!m) return;
+    const r = svg.getBoundingClientRect();
+    const i = Math.max(0, Math.min(m.n - 1, Math.round((e.clientX - r.left - 18) / (m.W - 36) * (m.n - 1))));
+    const g = svg.querySelector('#cur'); g.style.display = '';
+    g.querySelector('line').setAttribute('x1', m.x(i)); g.querySelector('line').setAttribute('x2', m.x(i));
+    const c = g.querySelector('circle'); c.setAttribute('cx', m.x(i)); c.setAttribute('cy', m.y(data[key][i]));
+    onScrub(i);
+  };
+  const end = () => { const g = svg.querySelector('#cur'); if (g) g.style.display = 'none'; onScrub(null); };
+  el.onpointerdown = e => { el.setPointerCapture(e.pointerId); at(e); };
+  el.onpointermove = e => { if (e.pointerType === 'mouse' || e.buttons) at(e); };
+  el.onpointerup = el.onpointercancel = end;
+  el.onpointerleave = e => { if (e.pointerType === 'mouse') end(); };
+}
+
+/* ---------- weergave ---------- */
+const RANGES = [['1D', '1D'], ['1W', '1W'], ['1M', '1M'], ['3M', '3M'], ['1J', '1J'], ['ALL', 'Alles']];
+const LBL = { '1D': 'vandaag', '1W': 'afgelopen week', '1M': 'afgelopen maand', '3M': 'afgelopen 3 maanden', '1J': 'afgelopen jaar', 'ALL': 'sinds de start' };
+let range = '1D', focus = null, data = null, loadErr = '';
+const tLabel = t => {
+  const d = new Date(t * 1000);
+  if (range === '1D') return d.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' });
+  if (range === '1W' || range === '1M') return d.toLocaleString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleDateString('nl-BE', { day: 'numeric', month: 'short', year: 'numeric' });
+};
+function setColor(sec, up) { sec.style.setProperty('--c', up ? 'var(--up)' : 'var(--down)'); }
+function head(i) {
+  const D = data; if (!D || !D.t.length) return;
+  const k = i ?? D.t.length - 1, v = D.v[k], p = D.p[k];
+  const dv = p - D.base.p, rel = D.base.v ? dv / D.base.v : 0;
+  $('vBig').textContent = fmt(v);
+  $('vChg').innerHTML = esc(sgn(dv) + ' (' + pct(rel) + ') ') + '<span>' + esc(i == null ? LBL[range] : tLabel(D.t[k])) + '</span>';
+  const inv = v - p;
+  $('pBig').textContent = sgn(p);
+  $('pChg').innerHTML = esc(pct(inv > 0 ? p / inv : 0) + ' op ' + fmt(inv) + ' ingelegd ') + (i == null ? '' : '<span>' + esc(tLabel(D.t[k])) + '</span>');
+  $('pSub').textContent = i == null ? 'Winst ' + LBL[range] + ': ' + sgn(p - D.base.p) : ' ';
+}
+function renderCharts() {
+  const has = data && data.t.length > 1;
+  setColor($('valSec'), !has || data.p[data.p.length - 1] >= data.base.p);
+  setColor($('profSec'), !has || data.p[data.p.length - 1] >= 0);
+  $('vSub').textContent = focus ? (S.names[focus] || focus) : loadErr;
+  if (data && data.t.length) head(null);
+  else { $('vBig').textContent = fmt(0); $('vChg').innerHTML = '&nbsp;'; $('pBig').textContent = fmt(0); $('pChg').innerHTML = '&nbsp;'; $('pSub').innerHTML = '&nbsp;'; }
+  lineChart($('vChart'), data || { v: [], base: {} }, 'v', head, false);
+  lineChart($('pChart'), data || { p: [], base: {} }, 'p', head, true);
+  for (const id of ['vRanges', 'pRanges'])
+    $(id).innerHTML = RANGES.map(([k, l]) => `<button type="button" data-r="${k}" aria-pressed="${k === range}">${l}</button>`).join('');
+}
+let day = {};
+function renderHolds() {
+  const pos = positions(), list = Object.keys(pos).filter(s => pos[s].q > 1e-9);
+  $('holdNote').style.display = list.length > 1 ? '' : 'none';
+  if (!list.length) { $('holds').innerHTML = `<li class="empty">Nog geen posities. Voeg je eerste aankoop toe met de knop rechtsonder.</li>`; return; }
+  $('holds').innerHTML = list.map(s => {
+    const h = pos[s], d = day[s], px = d ? d.c[d.c.length - 1] * (d.fx || 1) : null;
+    const val = px != null ? h.q * px : null, pl = val != null ? val - h.cost : null, dc = d ? d.c[d.c.length - 1] / d.prev - 1 : null;
+    return `<li><button type="button" class="hold" data-s="${esc(s)}" aria-pressed="${focus === s}">
+      <span class="tk">${esc(s.split('.')[0])}</span>
+      <span class="grow"><div class="nm">${esc(S.names[s] || s)}</div><div class="mt">${esc(num(h.q))} stuks · ${esc(s)}</div></span>
+      <span class="r"><div>${val != null ? esc(fmt(val)) : '…'}</div>
+      <div class="mt ${pl >= 0 ? 'pos' : 'neg-t'}">${pl != null ? esc(sgn(pl)) : ''}</div>
+      ${dc != null ? `<span class="pill ${dc < 0 ? 'neg' : ''}">${esc(pct(dc))}</span>` : ''}</span></button></li>`;
+  }).join('');
+}
+function renderTx() {
+  const l = txs().reverse();
+  if (!l.length) { $('txs').innerHTML = `<li class="empty">Nog geen transacties.</li>`; return; }
+  $('txs').innerHTML = l.map(t => `<li><button type="button" class="txb" data-edit="${t.id}" aria-label="Wijzig transactie">
+    <span class="tk">${esc(t.sym.split('.')[0])}</span>
+    <span class="grow"><div class="nm">${t.type === 'sell' ? 'Verkoop' : 'Koop'} ${esc(num(t.qty))} × ${esc(fmt(t.price))}</div>
+    <div class="mt">${esc(new Date(dayStart(t.date) * 1000).toLocaleDateString('nl-BE', { day: 'numeric', month: 'short', year: 'numeric' }))}${t.fee ? ' · kosten ' + esc(fmt(t.fee)) : ''}</div></span>
+    <span class="r">${esc(fmt(t.qty * t.price))}</span></button></li>`).join('');
+}
+function banner() {
+  $('banner').innerHTML = (DEMO ? `<div class="banner">Live koersen zijn hier niet bereikbaar, dus je ziet <b>voorbeeldkoersen</b>. Open de app vanaf je eigen webadres (zie instructies) voor echte koersen.</div>` : '')
+    + (S.sample ? `<div class="banner">Dit is een voorbeeldportefeuille. <button type="button" class="btn ghost" id="clearSample" style="min-height:36px;padding:0 14px;margin-left:6px">Wis en begin</button></div>` : '');
+}
+let seq = 0;
+async function refresh() {
+  const my = ++seq;
+  banner(); renderTx();
+  const all = syms(), list = focus ? [focus] : all;
+  if (!all.length) { data = null; renderCharts(); renderHolds(); return; }
+  try {
+    const [d] = await Promise.all([series(range, list), loadDay(all)]);
+    if (my !== seq) return;
+    data = d; loadErr = '';
+  } catch (e) {
+    if (!DEMO && !goodProxy) { DEMO = true; return refresh(); }
+    if (my !== seq) return;
+    loadErr = 'Kon koersen niet laden: ' + e.message;
+  }
+  banner(); renderCharts(); renderHolds(); save();
+}
+async function loadDay(all) {
+  await Promise.all(all.map(async s => {
+    const c = await chart(s, '1D');
+    const f = c.cur !== 'EUR' ? await chart(c.cur + 'EUR=X', '1D').catch(() => null) : null;
+    day[s] = { ...c, fx: f ? f.c[f.c.length - 1] : 1 };
+    if (!S.names[s]) S.names[s] = c.name;
+  }));
+}
+
+/* ---------- interactie ---------- */
+document.addEventListener('click', e => {
+  const r = e.target.closest('[data-r]');
+  if (r) { range = r.dataset.r; renderCharts(); refresh(); return; }
+  const h = e.target.closest('[data-s]');
+  if (h) { focus = focus === h.dataset.s ? null : h.dataset.s; renderHolds(); refresh(); $('valSec').scrollIntoView({ behavior: 'smooth' }); return; }
+  const ed = e.target.closest('[data-edit]');
+  if (ed) { openTx(S.tx.find(t => t.id === +ed.dataset.edit)); return; }
+  if (e.target.id === 'clearSample') { S = { tx: [], names: {}, proxy: S.proxy }; focus = null; data = null; save(); refresh(); }
+});
+
+let txType = 'buy', editId = null;
+const setType = t => { txType = t; $('tBuy').setAttribute('aria-pressed', t === 'buy'); $('tSell').setAttribute('aria-pressed', t === 'sell'); };
+$('tBuy').onclick = () => setType('buy'); $('tSell').onclick = () => setType('sell');
+function openTx(t) {
+  editId = t ? t.id : null;
+  $('txHead').textContent = t ? 'Transactie wijzigen' : 'Nieuwe transactie';
+  setType(t ? t.type : 'buy');
+  $('fSym').value = t ? t.sym : (focus || ''); $('fDate').value = t ? t.date : todayStr();
+  $('fQty').value = t ? t.qty : ''; $('fPrice').value = t ? t.price : ''; $('fFee').value = t ? (t.fee || 0) : 0;
+  $('fDate').max = todayStr(); $('txErr').textContent = ''; $('sugg').innerHTML = '';
+  $('txDel').hidden = !t; $('txDel').textContent = 'Verwijder';
+  $('txDlg').showModal();
+}
+$('addBtn').onclick = () => openTx(null);
+$('txCancel').onclick = () => $('txDlg').close();
+$('txDel').onclick = () => {
+  if ($('txDel').textContent !== 'Zeker?') { $('txDel').textContent = 'Zeker?'; return; }
+  S.tx = S.tx.filter(t => t.id !== editId); if (!S.tx.some(t => t.sym === focus)) focus = null;
+  save(); $('txDlg').close(); refresh();
+};
+$('txDlg').addEventListener('click', e => { if (e.target === $('txDlg')) $('txDlg').close(); });
+let st;
+$('fSym').addEventListener('input', () => {
+  clearTimeout(st); const q = $('fSym').value.trim();
+  if (q.length < 2) { $('sugg').innerHTML = ''; return; }
+  st = setTimeout(async () => {
+    try {
+      const r = await search(q);
+      $('sugg').innerHTML = r.map(x => `<li><button type="button" data-pick="${esc(x.s)}" data-n="${esc(x.n)}"><b>${esc(x.s)}</b> · ${esc(x.n)} <span class="mt">${esc(x.x)}</span></button></li>`).join('');
+    } catch (e) { $('sugg').innerHTML = ''; }
+  }, 300);
+});
+$('sugg').addEventListener('click', e => {
+  const b = e.target.closest('[data-pick]'); if (!b) return;
+  $('fSym').value = b.dataset.pick; S.names[b.dataset.pick] = b.dataset.n; $('sugg').innerHTML = ''; $('fQty').focus();
+});
+$('txForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const sym = $('fSym').value.trim().toUpperCase(), qty = +$('fQty').value, price = +$('fPrice').value, fee = +$('fFee').value || 0, date = $('fDate').value;
+  if (!sym || !(qty > 0) || !(price > 0) || !date) { $('txErr').textContent = 'Vul ticker, datum, aantal en prijs in.'; return; }
+  if (txType === 'sell') {
+    const held = S.tx.filter(t => t.sym === sym && t.id !== editId).reduce((q, t) => q + (t.type === 'sell' ? -t.qty : t.qty), 0);
+    if (qty > held + 1e-9) { $('txErr').textContent = `Je hebt maar ${num(held)} stuks ${sym}.`; return; }
+  }
+  if (!DEMO && !S.tx.some(t => t.sym === sym)) {
+    $('txSave').disabled = true; $('txErr').textContent = 'Ticker controleren…';
+    try { await chart(sym, '1D'); }
+    catch (err) {
+      $('txSave').disabled = false;
+      if (goodProxy) { $('txErr').textContent = `Ticker ${sym} niet gevonden. Kies er een uit de suggesties (bv. VWCE.DE voor Xetra, IWDA.AS voor Amsterdam).`; return; }
+    }
+    $('txSave').disabled = false;
+  }
+  const t = { id: editId ?? Date.now(), sym, type: txType, date, qty, price, fee };
+  if (S.sample) { S.tx = []; S.sample = false; }
+  S.tx = S.tx.filter(x => x.id !== editId).concat(t);
+  save(); $('txDlg').close(); refresh();
+});
+
+$('setBtn').onclick = () => { $('sProxy').value = S.proxy || ''; $('sData').value = JSON.stringify({ tx: S.tx }, null, 1); $('setErr').textContent = ''; $('sWipe').textContent = 'Wis alles'; $('setDlg').showModal(); };
+$('sClose').onclick = () => { const p = $('sProxy').value.trim(); if (p !== (S.proxy || '')) { S.proxy = p; goodProxy = null; DEMO = false; for (const k in cache) delete cache[k]; } save(); $('setDlg').close(); refresh(); };
+$('sCopy').onclick = async () => { try { await navigator.clipboard.writeText($('sData').value); $('setErr').textContent = 'Gekopieerd.'; } catch (e) { $('sData').select(); $('setErr').textContent = 'Kopiëren lukte niet; tekst is geselecteerd.'; } };
+$('sImport').onclick = () => {
+  try { const j = JSON.parse($('sData').value); if (!Array.isArray(j.tx)) throw 0; S.tx = j.tx.filter(t => t.sym && t.qty > 0 && t.date); S.sample = false; focus = null; save(); $('setErr').textContent = S.tx.length + ' transacties teruggezet.'; refresh(); }
+  catch (e) { $('setErr').textContent = 'Dat is geen geldige back-up.'; }
+};
+$('sWipe').onclick = () => {
+  if ($('sWipe').textContent !== 'Echt alles wissen?') { $('sWipe').textContent = 'Echt alles wissen?'; return; }
+  S = { tx: [], names: {}, proxy: S.proxy }; focus = null; data = null; save(); $('setDlg').close(); refresh();
+};
+$('setDlg').addEventListener('click', e => { if (e.target === $('setDlg')) $('sClose').click(); });
+
+/* voorbeeldportefeuille bij eerste start */
+if (fresh) {
+  const ago = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  S.sample = true;
+  S.tx = [
+    { id: 1, sym: 'VWCE.DE', type: 'buy', date: ago(900), qty: 40, price: 98.5, fee: 3 },
+    { id: 2, sym: 'IWDA.AS', type: 'buy', date: ago(620), qty: 30, price: 82.1, fee: 3 },
+    { id: 3, sym: 'VWCE.DE', type: 'buy', date: ago(400), qty: 25, price: 112.3, fee: 3 },
+    { id: 4, sym: 'EMIM.AS', type: 'buy', date: ago(210), qty: 60, price: 31.2, fee: 3 },
+    { id: 5, sym: 'VWCE.DE', type: 'buy', date: ago(45), qty: 10, price: 136.4, fee: 3 }
+  ];
+}
+
+renderCharts(); refresh();
+setInterval(() => { if (document.visibilityState === 'visible' && range === '1D' && !DEMO) refresh(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude|anthropic/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
